@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocuGenius – AI Writing Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink: #0f1117;
+      --paper: #fafaf8;
+      --cream: #f4f2ed;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --accent-glow: rgba(37,99,235,0.12);
+      --gold: #d97706;
+      --success: #059669;
+      --border: #e4e1da;
+      --muted: #6b7280;
+      --sidebar-w: 300px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 18px;
+      height: 56px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      z-index: 10;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 15px;
+    }
+    .doc-name {
+      font-size: 14px; color: var(--ink);
+      font-weight: 500;
+      background: transparent;
+      border: none; outline: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .doc-name:hover { background: var(--cream); }
+    .doc-name:focus { background: var(--accent-light); }
+
+    .topbar-spacer { flex: 1; }
+    .badge {
+      font-size: 11px; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px;
+      background: var(--accent-light); color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 2px;
+      padding: 6px 16px; flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .tb-btn {
+      width: 30px; height: 28px; border: none; background: none;
+      cursor: pointer; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--muted);
+      transition: all 0.15s;
+    }
+    .tb-btn:hover { background: var(--cream); color: var(--ink); }
+    .tb-btn.active { background: var(--accent-light); color: var(--accent); }
+    .tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+    .tb-select {
+      height: 28px; border: 1px solid var(--border); border-radius: 4px;
+      font-size: 12px; padding: 0 8px; background: white;
+      color: var(--ink); cursor: pointer; font-family: 'DM Sans', sans-serif;
+    }
+    .tb-ai-btn {
+      margin-left: auto;
+      height: 30px; padding: 0 14px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white; border: none; border-radius: 6px;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      transition: all 0.2s; white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(37,99,235,0.3);
+    }
+    .tb-ai-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,0.4); }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      display: flex; flex: 1; overflow: hidden;
+    }
+
+    /* ── DOCUMENT AREA ── */
+    .doc-area {
+      flex: 1; overflow-y: auto;
+      display: flex; justify-content: center;
+      background: var(--cream);
+      padding: 32px 20px;
+    }
+    .doc-page {
+      width: 100%; max-width: 720px;
+      background: white;
+      border-radius: 4px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
+      padding: 56px 72px;
+      min-height: 900px;
+      position: relative;
+    }
+    .doc-editor {
+      width: 100%; min-height: 780px;
+      border: none; outline: none; resize: none;
+      font-family: 'DM Serif Display', serif;
+      font-size: 16px; line-height: 1.8; color: var(--ink);
+      background: transparent;
+    }
+    .doc-editor::selection { background: #bfdbfe; }
+
+    /* selection floating toolbar */
+    .selection-toolbar {
+      position: fixed; display: none;
+      background: #1e293b; border-radius: 8px;
+      padding: 6px 8px; gap: 4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      z-index: 100; align-items: center;
+      animation: fadeUp 0.15s ease;
+    }
+    .selection-toolbar.show { display: flex; }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(4px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+    .sel-btn {
+      height: 28px; padding: 0 10px; border: none;
+      border-radius: 5px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .sel-btn.fix { background: #059669; color: white; }
+    .sel-btn.fix:hover { background: #047857; }
+    .sel-btn.rephrase { background: #2563eb; color: white; }
+    .sel-btn.rephrase:hover { background: #1d4ed8; }
+    .sel-btn.summarize { background: #7c3aed; color: white; }
+    .sel-btn.summarize:hover { background: #6d28d9; }
+    .sel-btn.expand { background: #d97706; color: white; }
+    .sel-btn.expand:hover { background: #b45309; }
+
+    /* ── AI SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: #fff;
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      transition: width 0.3s ease;
+    }
+    .sidebar.collapsed { width: 0; }
+
+    .sidebar-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sidebar-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 16px; color: var(--ink);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .ai-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 2px rgba(5,150,105,0.2);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 2px rgba(5,150,105,0.2); }
+      50% { box-shadow: 0 0 0 5px rgba(5,150,105,0.1); }
+    }
+    .close-btn {
+      width: 26px; height: 26px; border: none; background: none;
+      cursor: pointer; border-radius: 4px; color: var(--muted);
+      font-size: 16px; display: flex; align-items: center; justify-content: center;
+    }
+    .close-btn:hover { background: var(--cream); }
+
+    /* Quick actions */
+    .quick-actions {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .qa-label {
+      font-size: 10px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    .qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .qa-btn {
+      padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--paper);
+      font-size: 12px; cursor: pointer; text-align: left;
+      font-family: 'DM Sans', sans-serif; color: var(--ink);
+      transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+      line-height: 1.3;
+    }
+    .qa-btn:hover {
+      border-color: var(--accent); background: var(--accent-glow);
+      color: var(--accent);
+    }
+    .qa-icon { font-size: 15px; }
+
+    /* Chat area */
+    .chat-area {
+      flex: 1; overflow-y: auto; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .msg { display: flex; gap: 8px; align-items: flex-start; }
+    .msg.ai { flex-direction: row; }
+    .msg.user { flex-direction: row-reverse; }
+    .msg-avatar {
+      width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+    }
+    .msg.ai .msg-avatar { background: linear-gradient(135deg,#2563eb,#7c3aed); color: white; }
+    .msg.user .msg-avatar { background: linear-gradient(135deg,#7c3aed,#ec4899); color: white; }
+    .msg-bubble {
+      max-width: 215px; padding: 9px 12px; border-radius: 10px;
+      font-size: 12.5px; line-height: 1.55;
+    }
+    .msg.ai .msg-bubble {
+      background: var(--cream); color: var(--ink);
+      border-radius: 3px 10px 10px 10px;
+    }
+    .msg.user .msg-bubble {
+      background: linear-gradient(135deg,#2563eb,#1d4ed8); color: white;
+      border-radius: 10px 3px 10px 10px;
+    }
+    .msg-time { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+    /* typing indicator */
+    .typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+    .typing span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--muted); display: inline-block;
+      animation: bounce 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* result card */
+    .result-card {
+      background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+      border: 1px solid #bae6fd; border-radius: 10px;
+      padding: 12px 14px; margin-top: 6px;
+    }
+    .result-label {
+      font-size: 10px; font-weight: 600; color: #0369a1;
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+    }
+    .result-text {
+      font-size: 12.5px; color: var(--ink); line-height: 1.6;
+    }
+    .result-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .ra-btn {
+      flex: 1; height: 28px; border-radius: 6px; font-size: 11px;
+      font-weight: 600; cursor: pointer; border: none; transition: all 0.15s;
+    }
+    .ra-btn.accept { background: var(--success); color: white; }
+    .ra-btn.accept:hover { background: #047857; }
+    .ra-btn.copy { background: var(--cream); color: var(--ink); border: 1px solid var(--border); }
+    .ra-btn.copy:hover { background: var(--border); }
+
+    /* Input */
+    .chat-input-area {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .chat-input-wrap {
+      display: flex; gap: 6px; align-items: flex-end;
+      background: var(--cream); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px;
+      transition: border-color 0.2s;
+    }
+    .chat-input-wrap:focus-within { border-color: var(--accent); }
+    .chat-input {
+      flex: 1; border: none; background: transparent; outline: none;
+      font-size: 12.5px; color: var(--ink); resize: none;
+      font-family: 'DM Sans', sans-serif; max-height: 80px; line-height: 1.4;
+    }
+    .chat-input::placeholder { color: #b0a99a; }
+    .send-btn {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--accent); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 13px; flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .send-btn:hover { background: #1d4ed8; transform: scale(1.05); }
+
+    /* ── STATUS BAR ── */
+    .statusbar {
+      background: #1e293b; color: #94a3b8;
+      font-size: 11px; font-family: 'JetBrains Mono', monospace;
+      padding: 3px 18px; display: flex; gap: 20px;
+      align-items: center; flex-shrink: 0;
+    }
+    .sb-item { display: flex; align-items: center; gap: 5px; }
+    .sb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+
+    /* ── HIGHLIGHT ANIMATION ── */
+    @keyframes highlightFade {
+      0% { background: #fef9c3; }
+      100% { background: transparent; }
+    }
+    .highlight-new { animation: highlightFade 2s ease forwards; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">✦</div>
+    DocuGenius
+  </div>
+  <div class="tb-sep"></div>
+  <input class="doc-name" value="Project Proposal - Q1 2025" />
+  <div class="topbar-spacer"></div>
+  <span class="badge">✦ AI Active</span>
+  <div class="avatar">RB</div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <select class="tb-select">
+    <option>Normal text</option><option>Heading 1</option><option>Heading 2</option>
+  </select>
+  <div class="tb-sep"></div>
+  <select class="tb-select" style="width:60px">
+    <option>11</option><option>12</option><option>14</option><option>16</option>
+  </select>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" onclick="execCmd('bold')" title="Bold"><b>B</b></button>
+  <button class="tb-btn" onclick="execCmd('italic')" title="Italic"><i>I</i></button>
+  <button class="tb-btn" onclick="execCmd('underline')" title="Underline"><u>U</u></button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" title="Align left">≡</button>
+  <button class="tb-btn active" title="Align center">☰</button>
+  <button class="tb-btn" title="Align right">≡</button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" title="Bullet list">• ≡</button>
+  <button class="tb-btn" title="Numbered list">1. ≡</button>
+  <button class="tb-btn" title="Link">🔗</button>
+  <button class="tb-ai-btn" onclick="toggleSidebar()">✦ Ask DocuGenius</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- DOCUMENT -->
+  <div class="doc-area">
+    <div class="doc-page">
+      <textarea class="doc-editor" id="editor" spellcheck="true">Project Proposal: AI-Powered Customer Support System
+
+Executive Summary
+
+This proposal outlines a comprehensive plan to implement an artificial intelligence-powered customer support system for our organization. The proposed solution will significantly reduce response times, improve customer satisfaction, and reduce operational costs by automating routine inquiries and providing intelligent routing for complex issues.
+
+Background
+
+Our current customer support operations face several critical challenges. Average response time exceeds 24 hours, customer satisfaction scores have declined over the past two quarters, and support staff are overwhelmed with repetitive inquiries that could be automated. Furthermore, the growing volume of support requests makes it increasingly difficult to maintain service quality without significant additional headcount.
+
+Proposed Solution
+
+We recommend implementing a multi-tiered AI support system that combines natural language processing with human escalation pathways. The system will handle tier-one inquiries automatically, provide intelligent suggestions to human agents for complex issues, and continuously learn from interactions to improve over time.
+
+Implementation Timeline
+
+Phase one will focus on initial deployment and training of the AI model using historical support data. Phase two will involve integration with existing CRM systems and customer portals. The final phase will include performance optimization and expansion of AI capabilities based on real-world usage patterns.
+
+Expected Outcomes
+
+Based on industry benchmarks and pilot testing results, we anticipate a 65% reduction in average response time, 40% decrease in cost per support ticket, and significant improvement in first-contact resolution rates.</textarea>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">
+        <div class="ai-dot"></div>
+        DocuGenius AI
+      </div>
+      <button class="close-btn" onclick="toggleSidebar()">✕</button>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <div class="qa-label">Quick Actions</div>
+      <div class="qa-grid">
+        <button class="qa-btn" onclick="quickAction('fix')">
+          <span class="qa-icon">✓</span>Fix Grammar
+        </button>
+        <button class="qa-btn" onclick="quickAction('rephrase')">
+          <span class="qa-icon">↺</span>Rephrase
+        </button>
+        <button class="qa-btn" onclick="quickAction('summarize')">
+          <span class="qa-icon">◈</span>Summarize
+        </button>
+        <button class="qa-btn" onclick="quickAction('expand')">
+          <span class="qa-icon">⊕</span>Expand
+        </button>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat-area" id="chatArea">
+      <div class="msg ai">
+        <div class="msg-avatar">✦</div>
+        <div>
+          <div class="msg-bubble">Hello Rachana! I'm DocuGenius. Select any text in your document and I'll help you fix, rephrase, summarize, or expand it. ✨</div>
+          <div class="msg-time">Just now</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input-area">
+      <div class="chat-input-wrap">
+        <textarea class="chat-input" id="chatInput" rows="1"
+          placeholder="Ask anything about your doc..."
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SELECTION TOOLBAR -->
+<div class="selection-toolbar" id="selToolbar">
+  <button class="sel-btn fix" onclick="selAction('fix')">✓ Fix</button>
+  <button class="sel-btn rephrase" onclick="selAction('rephrase')">↺ Rephrase</button>
+  <button class="sel-btn summarize" onclick="selAction('summarize')">◈ Summarize</button>
+  <button class="sel-btn expand" onclick="selAction('expand')">⊕ Expand</button>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sb-item"><div class="sb-dot"></div>AI Connected</div>
+  <div class="sb-item">Words: <span id="wordCount">312</span></div>
+  <div class="sb-item">Claude API • Anthropic</div>
+  <div class="sb-item" style="margin-left:auto">DocuGenius v2.1 • Chrome Extension</div>
+</div>
+
+<script>
+const editor = document.getElementById('editor');
+const chatArea = document.getElementById('chatArea');
+const selToolbar = document.getElementById('selToolbar');
+
+// ── SIDEBAR TOGGLE
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+// ── WORD COUNT
+editor.addEventListener('input', () => {
+  const words = editor.value.trim().split(/\s+/).filter(w=>w).length;
+  document.getElementById('wordCount').textContent = words;
+});
+
+// ── SELECTION TOOLBAR
+editor.addEventListener('mouseup', showSelToolbar);
+editor.addEventListener('keyup', showSelToolbar);
+
+function showSelToolbar() {
+  const sel = window.getSelection ? window.getSelection().toString() : '';
+  const ta = editor;
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const selectedText = ta.value.substring(start, end).trim();
+
+  if (selectedText.length > 10) {
+    const rect = ta.getBoundingClientRect();
+    // approximate position
+    selToolbar.style.top = (rect.top + 60) + 'px';
+    selToolbar.style.left = (rect.left + rect.width/2 - 160) + 'px';
+    selToolbar.classList.add('show');
+  } else {
+    selToolbar.classList.remove('show');
+  }
+}
+
+document.addEventListener('mousedown', (e) => {
+  if (!selToolbar.contains(e.target)) selToolbar.classList.remove('show');
+});
+
+// ── SELECTION ACTION
+function selAction(type) {
+  const start = editor.selectionStart, end = editor.selectionEnd;
+  const text = editor.value.substring(start, end);
+  selToolbar.classList.remove('show');
+  if (text.trim()) {
+    document.getElementById('sidebar').classList.remove('collapsed');
+    runAI(type, text);
+  }
+}
+
+// ── QUICK ACTION
+function quickAction(type) {
+  const text = editor.value.substring(0, 300);
+  runAI(type, text);
+}
+
+// ── AI RESPONSES (simulated)
+const aiResponses = {
+  fix: [
+    "I've reviewed your text and corrected grammatical issues. The passive voice constructions have been strengthened, punctuation has been standardized, and subject-verb agreements have been fixed.",
+    "Grammar check complete! Fixed: comma splices, inconsistent tense usage, and two spelling errors. Your text now reads more professionally."
+  ],
+  rephrase: [
+    "Here's a rephrased version that sounds more concise and professional:",
+    "I've rewritten this with stronger, more active language:"
+  ],
+  summarize: [
+    "Here's a concise summary of the selected content:",
+    "Key points extracted from your text:"
+  ],
+  expand: [
+    "Here's an expanded version with more detail and context:",
+    "I've elaborated on the main points with supporting details:"
+  ]
+};
+
+const resultTexts = {
+  fix: "The proposed AI-powered solution will significantly reduce response times, improve customer satisfaction scores, and decrease operational costs by automating routine inquiries and providing intelligent routing for complex issues.",
+  rephrase: "Our AI support platform streamlines customer service through intelligent automation — cutting response times by 65%, slashing costs by 40%, and delivering seamless escalation to human agents when needed.",
+  summarize: "The proposal recommends a multi-tiered AI support system to address rising ticket volumes and declining satisfaction scores. Key benefits: 65% faster responses, 40% cost reduction, automated tier-1 support, and smart CRM integration.",
+  expand: "This initiative represents a strategic investment in next-generation customer experience infrastructure. By leveraging advanced natural language processing and machine learning, the system continuously improves through each interaction. Beyond the immediate efficiency gains, the platform creates a competitive advantage through faster resolution times, personalized support journeys, and 24/7 availability — positioning our organization as a leader in customer-centric innovation."
+};
+
+function runAI(type, inputText) {
+  addUserMsg(`${type.charAt(0).toUpperCase()+type.slice(1)}: "${inputText.substring(0,60)}..."`);
+  addTyping();
+  setTimeout(() => {
+    removeTyping();
+    const responses = aiResponses[type];
+    const intro = responses[Math.floor(Math.random()*responses.length)];
+    addAIMsg(intro);
+    addResultCard(type, resultTexts[type]);
+  }, 1400);
+}
+
+// ── CHAT FUNCTIONS
+function addUserMsg(text) {
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `
+    <div class="msg-avatar">RB</div>
+    <div>
+      <div class="msg-bubble">${text}</div>
+      <div class="msg-time" style="text-align:right">${now}</div>
+    </div>`;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+let typingEl = null;
+function addTyping() {
+  typingEl = document.createElement('div');
+  typingEl.className = 'msg ai';
+  typingEl.innerHTML = `
+    <div class="msg-avatar">✦</div>
+    <div class="msg-bubble" style="padding:12px 16px">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>`;
+  chatArea.appendChild(typingEl);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+function removeTyping() {
+  if (typingEl) { typingEl.remove(); typingEl = null; }
+}
+
+function addAIMsg(text) {
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `
+    <div class="msg-avatar">✦</div>
+    <div>
+      <div class="msg-bubble">${text}</div>
+      <div class="msg-time">${now}</div>
+    </div>`;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function addResultCard(type, text) {
+  const labels = {fix:'✓ Fixed Text',rephrase:'↺ Rephrased',summarize:'◈ Summary',expand:'⊕ Expanded'};
+  const div = document.createElement('div');
+  div.className = 'result-card';
+  div.innerHTML = `
+    <div class="result-label">${labels[type]}</div>
+    <div class="result-text">${text}</div>
+    <div class="result-actions">
+      <button class="ra-btn accept" onclick="acceptResult(this, \`${text.replace(/`/g,"'")}\`)">✓ Replace in Doc</button>
+      <button class="ra-btn copy" onclick="copyResult('${text.substring(0,30)}...')">⎘ Copy</button>
+    </div>`;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function acceptResult(btn, text) {
+  const start = editor.selectionStart || 0;
+  const end = editor.selectionEnd || editor.value.length;
+  editor.value = editor.value.substring(0, start) + text + editor.value.substring(end);
+  btn.textContent = '✓ Applied!';
+  btn.style.background = '#065f46';
+  setTimeout(() => { btn.textContent = '✓ Replace in Doc'; btn.style.background = ''; }, 2000);
+}
+
+function copyResult(text) {
+  navigator.clipboard.writeText(text).catch(()=>{});
+  event.target.textContent = '✓ Copied!';
+  setTimeout(() => { event.target.textContent = '⎘ Copy'; }, 2000);
+}
+
+// ── FREE CHAT
+function sendMessage() {
+  const val = document.getElementById('chatInput').value.trim();
+  if (!val) return;
+  document.getElementById('chatInput').value = '';
+  addUserMsg(val);
+  addTyping();
+
+  const lower = val.toLowerCase();
+  let reply = "I can help with that! Select the specific text in your document you'd like me to work on, or use the Quick Actions panel above.";
+  if (lower.includes('fix') || lower.includes('grammar')) reply = "Sure! Select the text you'd like me to fix and click the '✓ Fix' button, or use the Quick Actions panel.";
+  else if (lower.includes('summar')) reply = "Great! Highlight the section you want summarized and click '◈ Summarize' from the floating toolbar.";
+  else if (lower.includes('rephrase') || lower.includes('rewrite')) reply = "Of course! Select the text and click '↺ Rephrase' — I'll give you a sharper, more professional version instantly.";
+  else if (lower.includes('expand') || lower.includes('more')) reply = "I can expand any section! Just highlight the text and click '⊕ Expand' to add more depth and detail.";
+  else if (lower.includes('hello') || lower.includes('hi')) reply = "Hi Rachana! 👋 Ready to make your document shine. Select any text to get started with AI-powered editing!";
+
+  setTimeout(() => { removeTyping(); addAIMsg(reply); }, 1000);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+function execCmd(cmd) { document.execCommand(cmd, false, null); }
+</script>
+</body>
+</html>
